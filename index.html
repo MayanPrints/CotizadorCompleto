@@ -1145,6 +1145,7 @@ body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:non
           <div class="est-ink"><span class="dt" style="background:#fff"></span><span>Blanco</span><input class="inp" id="ec-pw" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vw" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/><input class="inp" id="ec-uw" type="number" min="0" step="0.01" placeholder="ml" oninput="estCostGo()"/></div>
           <button class="btn btn-ghost" style="justify-content:center;padding:8px;font-size:12px" onclick="estCostCopy()">Copiar Cian a Magenta, Amarillo y Negro</button>
           <div class="est-note">Escribe a mano cuántos ml de cada tinta se usan por impresión. Se guarda en este navegador.</div>
+          <div><label>Metros por impresión</label><input class="inp" id="ec-upm" type="number" min="0.01" step="0.01" value="1" oninput="estCostGo()"/></div>
           <div id="ec-ink-sum" class="est-note" style="color:var(--text)"></div>
         </div>
         <div class="est-grp">
@@ -1203,6 +1204,13 @@ body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:non
           <div class="est-h">Últimos 6 meses</div>
           <div class="met-chart" id="mc-chart"></div>
           <div class="est-note" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap"><span><b style="color:var(--accent)">■</b> Impresos</span><span><b style="color:#f87171">■</b> Mermados</span><span><b style="color:#60a5fa">■</b> Usados</span></div>
+        </div>
+        <div class="card" style="padding:18px">
+          <div class="est-h">Consumo de tinta · últimos 6 meses</div>
+          <div class="met-chart" id="mc-ink-chart"></div>
+          <div class="est-note" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap"><span><b style="color:#00b7eb">■</b> Cian</span><span><b style="color:#e6007e">■</b> Magenta</span><span><b style="color:#ffd400">■</b> Amarillo</span><span><b style="color:#9ca3af">■</b> Negro</span><span><b style="color:#fff">■</b> Blanco</span></div>
+          <div id="mc-ink-detail" class="est-note" style="margin-top:10px;color:var(--text)"></div>
+          <div class="est-note" style="margin-top:6px">Estimado con tus ml por impresión × los metros totales consumidos (impresos + mermados + usados) de cada mes.</div>
         </div>
         <div class="card" style="padding:18px">
           <div class="est-h" style="margin-bottom:6px">Registros del mes</div>
@@ -5556,12 +5564,12 @@ const money=n=>'$'+n.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFrac
 const fmt=(n,d)=>n.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d});
 function costSave(){
   try{const o={p:{},v:{},u:{}};INKS.forEach(([k])=>{o.p[k]=q('ec-p'+k).value;o.v[k]=q('ec-v'+k).value;o.u[k]=q('ec-u'+k).value;});
-    ['rc','rw','fp','fl','fw','gap','row','gp','gw','gc','qty','mg','cm','lc','lm','ly','lk','wd','rx','ry','rd','rp'].forEach(k=>o[k]=q('ec-'+k).value);localStorage.setItem(CK,JSON.stringify(o));}catch(_){}
+    ['rc','rw','fp','fl','fw','gap','row','gp','gw','gc','qty','mg','cm','lc','lm','ly','lk','wd','rx','ry','rd','rp','upm'].forEach(k=>o[k]=q('ec-'+k).value);localStorage.setItem(CK,JSON.stringify(o));}catch(_){}
 }
 function costLoad(){
   try{const o=JSON.parse(localStorage.getItem(CK)||'null');if(!o)return;
     INKS.forEach(([k])=>{q('ec-p'+k).value=o.p[k]||'';q('ec-v'+k).value=o.v[k]||'';q('ec-u'+k).value=(o.u&&o.u[k])||'';});
-    ['rc','rw','fp','fl','fw','gap','row','gp','gw','gc','qty','mg','cm','lc','lm','ly','lk','wd','rx','ry','rd','rp'].forEach(k=>{if(o[k]!==undefined&&o[k]!=='')q('ec-'+k).value=o[k];});}catch(_){}
+    ['rc','rw','fp','fl','fw','gap','row','gp','gw','gc','qty','mg','cm','lc','lm','ly','lk','wd','rx','ry','rd','rp','upm'].forEach(k=>{if(o[k]!==undefined&&o[k]!=='')q('ec-'+k).value=o[k];});}catch(_){}
 }
 const pctOf=id=>{const v=parseFloat(q(id).value);return(isFinite(v)&&v>=0)?v/100:1;};
 function inkLimits(){return{c:pctOf('ec-lc'),m:pctOf('ec-lm'),y:pctOf('ec-ly'),k:pctOf('ec-lk'),w:pctOf('ec-wd')};}
@@ -5579,6 +5587,32 @@ window.estCostUse=function(k){
 window.estCostCopy=function(){
   ['m','y','k'].forEach(k=>{q('ec-p'+k).value=q('ec-pc').value;q('ec-v'+k).value=q('ec-vc').value;});estCostGo();
 };
+const INK_HEX={c:'#00b7eb',m:'#e6007e',y:'#ffd400',k:'#9ca3af',w:'#ffffff'};
+function inkChartRender(){
+  const box=q('mc-ink-chart'),det=q('mc-ink-detail');if(!box||!det)return;
+  if(!q('mc-m')||!q('mc-m').options.length||typeof metAll!=='function'){box.innerHTML='';det.textContent='';return;}
+  const{y,m}=metSel(),key=`${y}-${pad2(m)}`,all=metAll();
+  const upm=Math.max(0.01,+q('ec-upm').value||1);
+  const cols=[];
+  for(let i=5;i>=0;i--){let yy=y,mm=m-i;while(mm<1){mm+=12;yy--;}const k=`${yy}-${pad2(mm)}`;
+    const t=metTotals(all.filter(e=>e.date.startsWith(k))),tot=t.impreso+t.merma+t.usado,imp=tot/upm;
+    const ml={};let sum=0;INKS.forEach(([ik])=>{ml[ik]=(+q('ec-u'+ik).value||0)*imp;sum+=ml[ik];});
+    cols.push({k,mm,tot,imp,ml,sum});}
+  const mx=Math.max(1,...cols.map(c=>c.sum));
+  box.innerHTML=cols.map(c=>{
+    const h=c.sum/mx*100;
+    const seg=([ik])=>c.ml[ik]>0?`<div style="height:${c.ml[ik]/c.sum*100}%;background:${INK_HEX[ik]}"></div>`:'';
+    return `<div class="met-col${c.k===key?' sel':''}"><span class="t">${c.sum>0?fmt(c.sum,0)+' ml':''}</span><div class="met-bar" style="height:${h}%">${INKS.map(seg).join('')}</div><span class="l">${MESES3[c.mm-1]}</span></div>`;
+  }).join('');
+  const cur=cols[cols.length-1];
+  if(!(cur.sum>0)){det.textContent='Escribe los ml por impresión de cada tinta (arriba, en Conteo de tinta) y aquí verás cuánto consumes de cada una este mes.';return;}
+  let costT=0;const rows=INKS.map(([ik,name])=>{
+    const p=+q('ec-p'+ik).value,v=+q('ec-v'+ik).value,ml=cur.ml[ik];
+    const bot=v>0?ml/v:0,c=(p>0&&v>0)?ml/v*p:0;costT+=c;
+    return name+': <b>'+fmt(ml,1)+' ml</b>'+(v>0?' ('+fmt(bot,2)+' botellas)':'')+(c>0?' · '+money(c):'');
+  });
+  det.innerHTML='<b>'+MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)+' '+y+'</b> · '+fmt(cur.tot,2)+' m consumidos ≈ '+fmt(cur.imp,1)+' impresiones · <b>'+fmt(cur.sum,1)+' ml</b> de tinta en total'+(costT>0?' · <b>'+money(costT)+'</b>':'')+'<br>'+rows.join('<br>');
+}
 function inkCountRender(){
   const box=q('ec-ink-sum');if(!box)return;
   let mlT=0,costT=0,rows=[],missing=[];
@@ -5586,8 +5620,9 @@ function inkCountRender(){
     const u=+q('ec-u'+k).value||0,p=+q('ec-p'+k).value,v=+q('ec-v'+k).value;
     if(u>0){mlT+=u;if(p>0&&v>0){const c=u/v*p;costT+=c;rows.push(name+' '+fmt(u,2)+' ml · '+money(c));}else{missing.push(name);rows.push(name+' '+fmt(u,2)+' ml · —');}}
   });
-  if(!rows.length){box.textContent='Sin ml por impresión todavía: escribe el consumo de cada tinta y aquí verás el total y su costo por impresión.';return;}
+  if(!rows.length){box.textContent='Sin ml por impresión todavía: escribe el consumo de cada tinta y aquí verás el total y su costo por impresión.';inkChartRender();return;}
   box.innerHTML='<b>'+fmt(mlT,2)+' ml por impresión</b> · costo de tinta <b>'+money(costT)+'</b> por impresión'+(missing.length?' (parcial: falta precio o tamaño de botella de '+missing.join(', ')+')':'')+'<br>'+rows.join(' · ');
+  inkChartRender();
 }
 window.estCostGo=function(){costSave();costTheo();inkCountRender();deb('cost',costRender,150);};
 // Suma de cobertura por canal (conversión RGB→CMYK simple) sobre los píxeles opacos
@@ -6236,7 +6271,7 @@ window.metRender=function(){
   }
   rows+=`<tr style="font-weight:800"><td>Año</td><td>${fmt(yt.impreso,2)}</td><td>${fmt(yt.merma,2)}</td><td>${fmt(yt.usado,2)}</td><td>${fmt(yt.impreso+yt.merma+yt.usado,2)}</td></tr>`;
   q('mc-ytbl').innerHTML=rows;
-  metRollRender();metHiddenRender();
+  metRollRender();metHiddenRender();if(typeof inkChartRender==='function')inkChartRender();
 };
 function metResetForm(){
   q('mc-tipo').disabled=false;q('mc-nota').disabled=false;q('mc-restore').style.display='none';
