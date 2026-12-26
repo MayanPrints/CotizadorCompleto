@@ -448,10 +448,10 @@ body[data-tab="estudio"] .content{max-width:1500px}
 .est-stat{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
 .est-chkrow{text-transform:none!important;display:flex;gap:8px;align-items:center;margin:0!important;font-size:13px!important;letter-spacing:0!important;color:var(--text)!important}
 
-.est-ink{display:grid;grid-template-columns:14px 1fr 92px 84px;gap:8px;align-items:center}
+.est-ink{display:grid;grid-template-columns:12px minmax(52px,1fr) 76px 68px 78px;gap:6px;align-items:center}
 .est-ink .dt{width:12px;height:12px;border-radius:50%}
 .est-ink input{padding:8px 10px;font-size:14px}
-.est-inkh{display:grid;grid-template-columns:14px 1fr 92px 84px;gap:8px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.est-inkh{display:grid;grid-template-columns:12px minmax(52px,1fr) 76px 68px 78px;gap:6px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .est-tbl{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;font-size:13px;align-items:center}
 .est-tbl .th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .est-tbl .r{text-align:right;font-variant-numeric:tabular-nums}
@@ -1136,6 +1136,18 @@ body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:non
           <div class="est-note">Desde la fecha de inicio se cuenta todo lo que imprimas, mermes o uses. Al abrir uno nuevo, el rollo anterior se cierra solo.</div>
         </div>
         <div class="est-grp">
+          <div class="est-h">Conteo de tinta</div>
+          <div class="est-inkh"><span></span><span></span><span>Precio $</span><span>Botella ml</span><span>ml / impresión</span></div>
+          <div class="est-ink"><span class="dt" style="background:#00b7eb"></span><span>Cian</span><input class="inp" id="ec-pc" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vc" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/><input class="inp" id="ec-uc" type="number" min="0" step="0.01" placeholder="ml" oninput="estCostGo()"/></div>
+          <div class="est-ink"><span class="dt" style="background:#e6007e"></span><span>Magenta</span><input class="inp" id="ec-pm" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vm" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/><input class="inp" id="ec-um" type="number" min="0" step="0.01" placeholder="ml" oninput="estCostGo()"/></div>
+          <div class="est-ink"><span class="dt" style="background:#ffd400"></span><span>Amarillo</span><input class="inp" id="ec-py" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vy" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/><input class="inp" id="ec-uy" type="number" min="0" step="0.01" placeholder="ml" oninput="estCostGo()"/></div>
+          <div class="est-ink"><span class="dt" style="background:#222"></span><span>Negro</span><input class="inp" id="ec-pk" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vk" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/><input class="inp" id="ec-uk" type="number" min="0" step="0.01" placeholder="ml" oninput="estCostGo()"/></div>
+          <div class="est-ink"><span class="dt" style="background:#fff"></span><span>Blanco</span><input class="inp" id="ec-pw" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vw" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/><input class="inp" id="ec-uw" type="number" min="0" step="0.01" placeholder="ml" oninput="estCostGo()"/></div>
+          <button class="btn btn-ghost" style="justify-content:center;padding:8px;font-size:12px" onclick="estCostCopy()">Copiar Cian a Magenta, Amarillo y Negro</button>
+          <div class="est-note">Escribe a mano cuántos ml de cada tinta se usan por impresión. Se guarda en este navegador.</div>
+          <div id="ec-ink-sum" class="est-note" style="color:var(--text)"></div>
+        </div>
+        <div class="est-grp">
           <div class="est-h">Mes</div>
           <div style="display:flex;gap:8px;align-items:center">
             <button class="btn btn-ghost" style="padding:9px 14px" onclick="metMonth(-1)">◀</button>
@@ -1213,16 +1225,7 @@ body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:non
   <div id="est-s-cost" class="est-sub">
     <div class="est-grid">
       <div class="card est-ctl">
-        <div class="est-grp">
-          <div class="est-h">Precio de cada botella</div>
-          <div class="est-inkh"><span></span><span></span><span>Precio $</span><span>Botella ml</span></div>
-          <div class="est-ink"><span class="dt" style="background:#00b7eb"></span><span>Cian</span><input class="inp" id="ec-pc" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vc" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/></div>
-          <div class="est-ink"><span class="dt" style="background:#e6007e"></span><span>Magenta</span><input class="inp" id="ec-pm" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vm" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/></div>
-          <div class="est-ink"><span class="dt" style="background:#ffd400"></span><span>Amarillo</span><input class="inp" id="ec-py" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vy" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/></div>
-          <div class="est-ink"><span class="dt" style="background:#222"></span><span>Negro</span><input class="inp" id="ec-pk" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vk" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/></div>
-          <div class="est-ink"><span class="dt" style="background:#fff"></span><span>Blanco</span><input class="inp" id="ec-pw" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vw" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/></div>
-          <button class="btn btn-ghost" style="justify-content:center;padding:8px;font-size:12px" onclick="estCostCopy()">Copiar Cian a Magenta, Amarillo y Negro</button>
-        </div>
+        <div class="est-grp"><div class="est-note">El precio de cada botella y el conteo de tinta ahora están en la subsección 📏 Conteo.</div></div>
         <div class="est-grp">
           <div class="est-h">Consumo y otros costos</div>
           <div><label>Tinta de color: ml por m² al 100% de cada canal</label><input class="inp" id="ec-rc" type="number" min="0" step="0.5" value="20" oninput="estCostGo()"/></div>
@@ -5552,12 +5555,12 @@ const CK='dtf_estudio_costos',INKS=[['c','Cian'],['m','Magenta'],['y','Amarillo'
 const money=n=>'$'+n.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt=(n,d)=>n.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d});
 function costSave(){
-  try{const o={p:{},v:{}};INKS.forEach(([k])=>{o.p[k]=q('ec-p'+k).value;o.v[k]=q('ec-v'+k).value;});
+  try{const o={p:{},v:{},u:{}};INKS.forEach(([k])=>{o.p[k]=q('ec-p'+k).value;o.v[k]=q('ec-v'+k).value;o.u[k]=q('ec-u'+k).value;});
     ['rc','rw','fp','fl','fw','gap','row','gp','gw','gc','qty','mg','cm','lc','lm','ly','lk','wd','rx','ry','rd','rp'].forEach(k=>o[k]=q('ec-'+k).value);localStorage.setItem(CK,JSON.stringify(o));}catch(_){}
 }
 function costLoad(){
   try{const o=JSON.parse(localStorage.getItem(CK)||'null');if(!o)return;
-    INKS.forEach(([k])=>{q('ec-p'+k).value=o.p[k]||'';q('ec-v'+k).value=o.v[k]||'';});
+    INKS.forEach(([k])=>{q('ec-p'+k).value=o.p[k]||'';q('ec-v'+k).value=o.v[k]||'';q('ec-u'+k).value=(o.u&&o.u[k])||'';});
     ['rc','rw','fp','fl','fw','gap','row','gp','gw','gc','qty','mg','cm','lc','lm','ly','lk','wd','rx','ry','rd','rp'].forEach(k=>{if(o[k]!==undefined&&o[k]!=='')q('ec-'+k).value=o[k];});}catch(_){}
 }
 const pctOf=id=>{const v=parseFloat(q(id).value);return(isFinite(v)&&v>=0)?v/100:1;};
@@ -5576,7 +5579,17 @@ window.estCostUse=function(k){
 window.estCostCopy=function(){
   ['m','y','k'].forEach(k=>{q('ec-p'+k).value=q('ec-pc').value;q('ec-v'+k).value=q('ec-vc').value;});estCostGo();
 };
-window.estCostGo=function(){costSave();costTheo();deb('cost',costRender,150);};
+function inkCountRender(){
+  const box=q('ec-ink-sum');if(!box)return;
+  let mlT=0,costT=0,rows=[],missing=[];
+  INKS.forEach(([k,name])=>{
+    const u=+q('ec-u'+k).value||0,p=+q('ec-p'+k).value,v=+q('ec-v'+k).value;
+    if(u>0){mlT+=u;if(p>0&&v>0){const c=u/v*p;costT+=c;rows.push(name+' '+fmt(u,2)+' ml · '+money(c));}else{missing.push(name);rows.push(name+' '+fmt(u,2)+' ml · —');}}
+  });
+  if(!rows.length){box.textContent='Sin ml por impresión todavía: escribe el consumo de cada tinta y aquí verás el total y su costo por impresión.';return;}
+  box.innerHTML='<b>'+fmt(mlT,2)+' ml por impresión</b> · costo de tinta <b>'+money(costT)+'</b> por impresión'+(missing.length?' (parcial: falta precio o tamaño de botella de '+missing.join(', ')+')':'')+'<br>'+rows.join(' · ');
+}
+window.estCostGo=function(){costSave();costTheo();inkCountRender();deb('cost',costRender,150);};
 // Suma de cobertura por canal (conversión RGB→CMYK simple) sobre los píxeles opacos
 function inkSums(d){
   let sc=0,sm=0,sy=0,sk=0,n=0;
@@ -6550,7 +6563,7 @@ window.estDl=async function(k){
   const S=E[k];if(!S.out){toast('Primero sube una imagen','err');return;}
   try{downloadBlob(new Blob([await pngBytes(S.out,300)],{type:'image/png'}),S.name+'_semitono.png');}catch(e){toast(e.message,'err');}
 };
-costLoad();costTheo();
+costLoad();costTheo();inkCountRender();
 })();
 
 </script>
