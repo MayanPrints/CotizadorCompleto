@@ -2355,13 +2355,25 @@ async function syncFromSheets(){
     }
 
     save();
-    try{ localStorage.setItem('dtf_last_sync',String(Date.now())); }catch(e){}
+    // Diagnóstico: un Apps Script viejo no devuelve las hojas de metros/rollos,
+    // así que esos datos nunca bajan (ni suben) aunque pedidos sí sincronicen.
+    const _oldScript=!Array.isArray(data.MetrosDTF)||!Array.isArray(data.RollosDTF);
+    try{ localStorage.setItem('dtf_last_sync',String(Date.now()));
+      localStorage.setItem('dtf_sync_diag',JSON.stringify({oldScript:_oldScript,
+        pedidos:Array.isArray(data.Pedidos)?data.Pedidos.length:null,
+        metros:Array.isArray(data.MetrosDTF)?data.MetrosDTF.length:null,
+        rollos:Array.isArray(data.RollosDTF)?data.RollosDTF.length:null}));
+    }catch(e){}
     if(typeof updateSyncStatus==='function') updateSyncStatus();
     renderClients(''); renderPicker('');
     renderOrders(); renderFin(); renderFinLona();
     updateTrashBadge(); renderTrash();
     renderProspects();
-    toast('✅ Sincronizado correctamente');
+    // Conteo se fusionó antes de reemplazar pedidos: re-renderizar al final para
+    // que los metros de los pedidos recién bajados se reflejen sin cambiar de pestaña.
+    try{ if(typeof metInitSel==='function') metInitSel(); if(typeof metRender==='function') metRender(); }catch(e){ console.warn('Conteo DTF render:',e); }
+    if(_oldScript) toast('⚠️ Tu Apps Script es viejo y no sincroniza metros ni rollos: actualízalo con el código de ⚙️ (paso 6)','err');
+    else toast('✅ Sincronizado correctamente');
   } catch(e){
     console.error('syncFromSheets:',e);
     toast('Error al leer Sheets — revisa la URL o el script','err');
@@ -2405,10 +2417,19 @@ function updateSyncStatus(){
   }
   const ts=parseInt(localStorage.getItem('dtf_last_sync')||'0',10);
   const when=ts?new Date(ts).toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  let diag=null; try{ diag=JSON.parse(localStorage.getItem('dtf_sync_diag')||'null'); }catch(e){}
+  if(diag&&diag.oldScript){
+    el.style.background='rgba(251,191,36,.10)';
+    el.style.border='1px solid rgba(251,191,36,.5)';
+    el.style.color='var(--text)';
+    el.innerHTML='⚠️ <b>Tu Apps Script es viejo y no sincroniza metros ni rollos</b> (pedidos sí bajan, por eso los conteos difieren entre dispositivos). Actualízalo con el código de ⚙️ Conectar Google Sheets, paso 6: pega el código nuevo en Apps Script y usa Implementar → Administrar implementaciones → Editar → Versión nueva. Después pulsa 🔄 primero en la PC (sube rollo y registros) y luego en el celular (baja todo).'+(when?' Última sincronización: '+when+'.':'');
+    return;
+  }
   el.style.background='rgba(52,211,153,.08)';
   el.style.border='1px solid rgba(52,211,153,.35)';
   el.style.color='var(--text)';
-  el.innerHTML='✅ <b>Sincronizado con Google Sheets</b>'+(when?' · última sincronización: '+when:' · pulsa 🔄 para sincronizar ahora')+'.';
+  const counts=(diag&&diag.pedidos!=null&&diag.metros!=null)?' · '+diag.pedidos+' pedidos y '+diag.metros+' registros de metros bajados':'';
+  el.innerHTML='✅ <b>Sincronizado con Google Sheets</b>'+(when?' · última sincronización: '+when:' · pulsa 🔄 para sincronizar ahora')+counts+'.';
 }
 function copyScript(){
   const t=document.getElementById('script-code').textContent;
