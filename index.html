@@ -1198,7 +1198,7 @@ body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:non
             <button class="btn btn-ghost" style="justify-content:center;padding:8px;font-size:13px" onclick="document.getElementById('mc-imp').click()">⬆️ Importar</button>
           </div>
           <input type="file" id="mc-imp" accept=".json,application/json" style="display:none" onchange="metImport(this.files[0]);this.value=''"/>
-          <div class="est-note">Con Google Sheets conectado (⚙️), los registros manuales, los rollos y la configuración de tinta se sincronizan entre dispositivos al pulsar 🔄. Sin conexión, quedan solo en este navegador; en ese caso usa Respaldo e Importar para pasarlos a otro dispositivo.</div>
+          <div class="est-note">Con Google Sheets conectado (⚙️), los registros manuales, los rollos, el conteo por archivo y la configuración de tinta se sincronizan entre dispositivos al pulsar 🔄. Sin conexión, quedan solo en este navegador; en ese caso usa Respaldo e Importar para pasarlos a otro dispositivo.</div>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
@@ -1222,6 +1222,41 @@ body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:non
           <div class="est-note" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap"><span><b style="color:#00b7eb">■</b> Cian</span><span><b style="color:#e6007e">■</b> Magenta</span><span><b style="color:#ffd400">■</b> Amarillo</span><span><b style="color:#9ca3af">■</b> Negro</span><span><b style="color:#fff">■</b> Blanco</span></div>
           <div id="mc-ink-detail" class="est-note" style="margin-top:10px;color:var(--text)"></div>
           <div class="est-note" style="margin-top:6px">Estimado con tus ml por impresión × los metros totales consumidos (impresos + mermados + usados) de cada mes, más la merma de mantenimiento diario × días de mantenimiento.</div>
+        </div>
+        <div class="card" style="padding:18px">
+          <div class="est-h" style="margin-bottom:6px">🗂️ Conteo por archivo · diario</div>
+          <div class="est-note" style="margin-bottom:12px">Registra cada archivo que imprimes (cliente por cliente) para llevar el conteo diario y la tinta real por archivo. <b>Es solo detalle: no se suma a los metros del mes ni al rollo</b> (eso ya viene de tus pedidos y registros manuales), así no se cuenta dos veces.</div>
+          <div class="g3">
+            <div><label>Fecha</label><input class="inp" id="fa-fecha" type="date"/></div>
+            <div><label>Cliente</label><input class="inp" id="fa-cliente" type="text" list="fa-clientes" maxlength="80" placeholder="Ej. Juan Pérez"/><datalist id="fa-clientes"></datalist></div>
+            <div><label>Archivo</label><input class="inp" id="fa-archivo" type="text" maxlength="120" placeholder="Ej. logo-pecho.png"/></div>
+          </div>
+          <div class="g3" style="margin-top:10px">
+            <div><label>Largo por copia (m)</label><input class="inp" id="fa-largo" type="number" min="0" step="0.01" placeholder="Ej. 0.85" oninput="faCalc()"/></div>
+            <div><label>Ancho (cm)</label><input class="inp" id="fa-ancho" type="number" min="0" step="0.5" value="58"/></div>
+            <div><label>Copias</label><input class="inp" id="fa-copias" type="number" min="1" step="1" value="1" oninput="faCalc()"/></div>
+          </div>
+          <div class="est-note" id="fa-metros" style="margin-top:8px;color:var(--text)"></div>
+          <div class="est-h" style="margin-top:12px">Tinta de este archivo (ml)</div>
+          <div class="est-note" style="margin-bottom:8px">Se prellenan solas desde tu configuración (ml por impresión × metros ÷ metros por impresión). Si mediste el consumo real, corrige el número antes de guardar.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px">
+            <div><label><span class="dt" style="background:#00b7eb"></span> Cian</label><input class="inp" id="fa-ml-c" type="number" min="0" step="0.01" placeholder="ml" oninput="faMlEdit('c')"/></div>
+            <div><label><span class="dt" style="background:#e6007e"></span> Magenta</label><input class="inp" id="fa-ml-m" type="number" min="0" step="0.01" placeholder="ml" oninput="faMlEdit('m')"/></div>
+            <div><label><span class="dt" style="background:#ffd400"></span> Amarillo</label><input class="inp" id="fa-ml-y" type="number" min="0" step="0.01" placeholder="ml" oninput="faMlEdit('y')"/></div>
+            <div><label><span class="dt" style="background:#9ca3af"></span> Negro</label><input class="inp" id="fa-ml-k" type="number" min="0" step="0.01" placeholder="ml" oninput="faMlEdit('k')"/></div>
+            <div><label><span class="dt" style="background:#fff"></span> Blanco</label><input class="inp" id="fa-ml-w" type="number" min="0" step="0.01" placeholder="ml" oninput="faMlEdit('w')"/></div>
+          </div>
+          <button class="btn btn-pri" style="width:100%;justify-content:center;margin-top:12px" onclick="faSaveEntry()">➕ Registrar archivo</button>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:18px;flex-wrap:wrap">
+            <button class="btn btn-ghost" style="padding:9px 14px" onclick="faDayNav(-1)">◀</button>
+            <input class="inp" id="fa-day" type="date" style="flex:1;min-width:150px" onchange="faRender()"/>
+            <button class="btn btn-ghost" style="padding:9px 14px" onclick="faDayNav(1)">▶</button>
+            <button class="btn btn-ghost" style="padding:9px 14px;font-size:13px" onclick="faDayToday()">Hoy</button>
+          </div>
+          <div id="fa-day-tot" class="est-note" style="margin-top:10px;color:var(--text)"></div>
+          <div id="fa-list" style="margin-top:6px"></div>
+          <div class="est-h" style="margin-top:18px">Resumen por archivo del mes</div>
+          <div id="fa-month"></div>
         </div>
         <div class="card" style="padding:18px">
           <div class="est-h" style="margin-bottom:6px">Registros del mes</div>
@@ -1659,7 +1694,7 @@ function doGet(e) {
   var result = {};
 
   // Hojas de datos normales
-  ['Pedidos','Clientes','Finanzas','FinanzasLona','Prospectos','MetrosDTF','RollosDTF','RollosAsig','MetrosAjustes','ConfigTinta'].forEach(function(name) {
+  ['Pedidos','Clientes','Finanzas','FinanzasLona','Prospectos','MetrosDTF','RollosDTF','RollosAsig','MetrosAjustes','ConfigTinta','ConteoArchivos'].forEach(function(name) {
     var sheet = ss.getSheetByName(name);
     if (!sheet) { result[name] = []; return; }
     var vals = sheet.getDataRange().getValues();
@@ -1796,7 +1831,8 @@ function doPost(e) {
     'RollosDTF': ['ID','Nombre','Inicio','Largo_m','Fin','Nota','Precio'],
     'RollosAsig': ['ID','Rollo'],
     'MetrosAjustes': ['ID','Metros','Fecha','Quitado'],
-    'ConfigTinta': ['ID','Valor','Actualizado']
+    'ConfigTinta': ['ID','Valor','Actualizado'],
+    'ConteoArchivos': ['ID','Fecha','Cliente','Archivo','Largo_m','Ancho_cm','Copias','Metros','mlC','mlM','mlY','mlK','mlW','Creado']
   };
 
   if (sheet.getLastRow() === 0) {
@@ -5713,13 +5749,13 @@ function inkChartRender(){
     return `<div class="met-col${c.k===key?' sel':''}"><span class="t">${c.sum>0?fmt(c.sum,0)+' ml':''}</span><div class="met-bar" style="height:${h}%">${INKS.map(seg).join('')}</div><span class="l">${MESES3[c.mm-1]}</span></div>`;
   }).join('');
   const cur=cols[cols.length-1];
-  if(!(cur.sum>0)){det.textContent='Escribe los ml por impresión y la merma diaria de cada tinta (arriba, en Conteo de tinta) y aquí verás cuánto consumes de cada una este mes.';return;}
+  if(!(cur.sum>0)){const _fr=(typeof faMonthRealHtml==='function')?faMonthRealHtml(y,m):'';det.innerHTML='Escribe los ml por impresión y la merma diaria de cada tinta (arriba, en Conteo de tinta) y aquí verás cuánto consumes de cada una este mes.'+(_fr?'<br>'+_fr:'');return;}
   let costT=0;const rows=INKS.map(([ik,name])=>{
     const p=+q('ec-p'+ik).value,v=+q('ec-v'+ik).value,ml=cur.ml[ik];
     const bot=v>0?ml/v:0,c=(p>0&&v>0)?ml/v*p:0;costT+=c;
     return name+': <b>'+fmt(ml,1)+' ml</b> (impresión '+fmt(cur.pr[ik],1)+' + merma '+fmt(cur.ws[ik],1)+')'+(v>0?' · '+fmt(bot,2)+' botellas':'')+(c>0?' · '+money(c):'');
   });
-  det.innerHTML='<b>'+MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)+' '+y+'</b> · '+fmt(cur.tot,2)+' m consumidos ≈ '+fmt(cur.imp,1)+' impresiones · <b>'+fmt(cur.sum,1)+' ml</b> de tinta en total'+(costT>0?' · <b>'+money(costT)+'</b>':'')+(cur.wsum>0?' · merma <b>'+fmt(cur.wsum,1)+' ml</b> ('+fmt(cur.sum?cur.wsum/cur.sum*100:0,1)+'% del consumo)':'')+'<br>'+rows.join('<br>');
+  det.innerHTML='<b>'+MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)+' '+y+'</b> · '+fmt(cur.tot,2)+' m consumidos ≈ '+fmt(cur.imp,1)+' impresiones · <b>'+fmt(cur.sum,1)+' ml</b> de tinta en total'+(costT>0?' · <b>'+money(costT)+'</b>':'')+(cur.wsum>0?' · merma <b>'+fmt(cur.wsum,1)+' ml</b> ('+fmt(cur.sum?cur.wsum/cur.sum*100:0,1)+'% del consumo)':'')+'<br>'+rows.join('<br>')+((typeof faMonthRealHtml==='function'&&faMonthRealHtml(y,m))?'<br>'+faMonthRealHtml(y,m):'');
 }
 function inkCountRender(){
   const box=q('ec-ink-sum');if(!box)return;
@@ -6380,7 +6416,7 @@ window.metRender=function(){
   }
   rows+=`<tr style="font-weight:800"><td>Año</td><td>${fmt(yt.impreso,2)}</td><td>${fmt(yt.merma,2)}</td><td>${fmt(yt.usado,2)}</td><td>${fmt(yt.impreso+yt.merma+yt.usado,2)}</td></tr>`;
   q('mc-ytbl').innerHTML=rows;
-  metRollRender();metHiddenRender();if(typeof inkChartRender==='function')inkChartRender();
+  metRollRender();metHiddenRender();if(typeof inkChartRender==='function')inkChartRender();try{faRender();}catch(e){console.warn('Conteo por archivo:',e);}
 };
 function metResetForm(){
   q('mc-tipo').disabled=false;q('mc-nota').disabled=false;q('mc-restore').style.display='none';
@@ -6497,6 +6533,103 @@ window.plToCount=function(){
   q('mc-hint').style.display='';
   q('mc-fecha').scrollIntoView({behavior:'smooth',block:'center'});
 };
+
+// ═══════════ CONTEO POR ARCHIVO (diario, detalle por cliente/archivo) ═══════════
+// Detalle solamente: NO se suma a los metros del mes ni al rollo (eso ya viene
+// de pedidos y registros manuales); sirve para el conteo diario y la tinta real.
+const FA_SHEET='ConteoArchivos';
+const FA_HEADERS=['ID','Fecha','Cliente','Archivo','Largo_m','Ancho_cm','Copias','Metros','mlC','mlM','mlY','mlK','mlW','Creado'];
+let faLog=[];try{faLog=JSON.parse(localStorage.getItem('dtf_fa')||'[]');if(!Array.isArray(faLog))faLog=[];}catch(_){faLog=[];}
+const faSave=()=>{try{localStorage.setItem('dtf_fa',JSON.stringify(faLog));}catch(_){}};
+let faMlTouched={};
+function faPush(e){metEnqueue({sheet:FA_SHEET,action:'upsert',id:e.id,row:[e.id,e.date,e.client,e.file,e.len,e.width,e.copies,e.metros,e.ml.c,e.ml.m,e.ml.y,e.ml.k,e.ml.w,e.ts||''],headers:FA_HEADERS,textCols:[2]});}
+const faMetrosForm=()=>{const l=parseFloat(q('fa-largo').value),c=Math.max(1,parseInt(q('fa-copias').value)||1);return l>0?+(l*c).toFixed(3):0;};
+window.faMlEdit=function(k){faMlTouched[k]=true;};
+window.faCalc=function(){
+  const metros=faMetrosForm(),box=q('fa-metros');
+  if(box)box.innerHTML=metros>0?'Metros totales de este registro: <b>'+fmt(metros,2)+' m</b>':'Escribe el largo por copia y las copias para ver los metros totales.';
+  const upm=Math.max(0.01,+q('ec-upm').value||1);
+  INKS.forEach(([k])=>{
+    if(faMlTouched[k])return; // Angel ya corrigió este ml a mano: no pisarlo
+    const u=+q('ec-u'+k).value||0;
+    q('fa-ml-'+k).value=metros>0?+(u*metros/upm).toFixed(2):'';
+  });
+};
+window.faSaveEntry=function(){
+  const date=q('fa-fecha').value,client=q('fa-cliente').value.trim(),file=q('fa-archivo').value.trim();
+  const len=parseFloat(q('fa-largo').value),width=parseFloat(q('fa-ancho').value)||58;
+  const copies=Math.max(1,parseInt(q('fa-copias').value)||1),metros=faMetrosForm();
+  if(!date||!client||!file||!(len>0)){toast('Escribe fecha, cliente, archivo y largo por copia (mayor a 0)','err');return;}
+  const ml={};INKS.forEach(([k])=>{ml[k]=Math.max(0,+q('fa-ml-'+k).value||0);});
+  const rec={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),date,client,file,len:+len.toFixed(3),width,copies,metros,ml,ts:Date.now()};
+  faLog.push(rec);faSave();faPush(rec);
+  // Deja fecha y cliente para registrar el siguiente archivo del mismo cliente
+  q('fa-archivo').value='';q('fa-largo').value='';q('fa-copias').value='1';faMlTouched={};
+  INKS.forEach(([k])=>{q('fa-ml-'+k).value='';});
+  q('fa-day').value=date;faCalc();faRender();
+  toast('Archivo registrado ✓ '+fmt(metros,2)+' m · '+client);
+};
+window.faDel=function(id){
+  const e=faLog.find(x=>x.id===id);if(!e)return;
+  const go=()=>{faLog=faLog.filter(x=>x.id!==id);faSave();metDeleteRemote(id,FA_SHEET);faRender();toast('Registro por archivo eliminado');};
+  if(typeof confirmAction==='function')confirmAction('🗑️',`¿Eliminar el registro de <span class="confirm-name">${esc(e.file)}</span> (${esc(e.client)}, ${fmt(e.metros,2)} m)?`,go);else go();
+};
+window.faDayNav=function(n){const d=q('fa-day').value||isoOf(new Date());q('fa-day').value=addDays(d,n);faRender();};
+window.faDayToday=function(){q('fa-day').value=isoOf(new Date());faRender();};
+function faTotals(arr){
+  const t={n:arr.length,metros:0,ml:{c:0,m:0,y:0,k:0,w:0},mlTot:0,cost:0,costPartial:false};
+  arr.forEach(e=>{t.metros+=+e.metros||0;INKS.forEach(([k])=>{t.ml[k]+=+(e.ml&&e.ml[k])||0;});});
+  INKS.forEach(([k])=>{t.mlTot+=t.ml[k];const p=+q('ec-p'+k).value,v=+q('ec-v'+k).value;
+    if(t.ml[k]>0){if(p>0&&v>0)t.cost+=t.ml[k]/v*p;else t.costPartial=true;}});
+  return t;
+}
+const faMlTxt=t=>INKS.map(([k,name])=>name+' '+fmt(t.ml[k],1)).join(' · ')+' ml';
+function faMonthRealHtml(y,m){
+  try{
+    const key=`${y}-${pad2(m)}`,arr=faLog.filter(e=>e.date.startsWith(key));
+    if(!arr.length)return '';
+    const t=faTotals(arr);
+    return '🗂️ <b>Real registrado por archivo:</b> '+t.n+' archivo'+(t.n>1?'s':'')+' · '+fmt(t.metros,2)+' m · <b>'+fmt(t.mlTot,1)+' ml</b> ('+faMlTxt(t)+')'+(t.cost>0?' · '+money(t.cost)+(t.costPartial?' (parcial)':''):'');
+  }catch(_){return '';}
+}
+function faRender(){
+  const list=q('fa-list');if(!list)return;
+  if(!q('fa-fecha').value)q('fa-fecha').value=isoOf(new Date());
+  if(!q('fa-day').value)q('fa-day').value=isoOf(new Date());
+  if(!q('fa-metros').innerHTML)faCalc();
+  // Sugerencias de cliente: clientes guardados + nombres de pedidos + ya registrados
+  const names=new Set();
+  try{(typeof clients!=='undefined'?clients:[]).forEach(c=>{if(c.name)names.add(String(c.name));});}catch(_){}
+  try{(typeof orders!=='undefined'?orders:[]).forEach(o=>{if(o.clientName)names.add(String(o.clientName));});}catch(_){}
+  faLog.forEach(e=>{if(e.client)names.add(e.client);});
+  q('fa-clientes').innerHTML=[...names].sort((a,b)=>a.localeCompare(b,'es')).map(n=>`<option value="${esc(n)}"></option>`).join('');
+  // Día seleccionado, agrupado por cliente
+  const day=q('fa-day').value,arr=faLog.filter(e=>e.date===day).sort((a,b)=>(a.ts||0)-(b.ts||0));
+  const t=faTotals(arr);
+  q('fa-day-tot').innerHTML=arr.length
+    ?'<b>'+dmy(day)+'</b> · '+t.n+' archivo'+(t.n>1?'s':'')+' · <b>'+fmt(t.metros,2)+' m</b> · <b>'+fmt(t.mlTot,1)+' ml</b> de tinta ('+faMlTxt(t)+')'+(t.cost>0?' · costo de tinta del día <b>'+money(t.cost)+'</b>'+(t.costPartial?' (parcial: falta precio o tamaño de alguna botella)':''):'')
+    :'<b>'+dmy(day)+'</b> · sin archivos registrados este día.';
+  const byClient={};arr.forEach(e=>{(byClient[e.client]=byClient[e.client]||[]).push(e);});
+  list.innerHTML=Object.keys(byClient).sort((a,b)=>a.localeCompare(b,'es')).map(cl=>{
+    const rows=byClient[cl],ct=faTotals(rows);
+    return '<div style="margin-top:10px"><b>'+esc(cl)+'</b> <span class="est-note">· '+ct.n+' archivo'+(ct.n>1?'s':'')+' · '+fmt(ct.metros,2)+' m · '+fmt(ct.mlTot,1)+' ml</span></div>'
+      +rows.map(e=>`<div class="met-row"><span class="met-note" style="flex:1;min-width:140px">🗂️ ${esc(e.file)} <span class="est-note">(${fmt(e.len,2)} m × ${e.copies} copia${e.copies>1?'s':''} · ancho ${fmt(e.width,0)} cm)</span></span><b class="met-m">${fmt(e.metros,2)} m</b><span class="est-note">${INKS.map(([k,name])=>name.slice(0,1)+' '+fmt(+(e.ml&&e.ml[k])||0,1)).join(' · ')} ml</span><span class="met-act"><button class="btn btn-ghost" title="Eliminar" onclick="faDel('${e.id}')">🗑</button></span></div>`).join('');
+  }).join('');
+  // Resumen del mes seleccionado en Conteo
+  const box=q('fa-month');
+  if(!q('mc-m').options.length){box.innerHTML='';return;}
+  const{y,m}=metSel(),key=`${y}-${pad2(m)}`,marr=faLog.filter(e=>e.date.startsWith(key));
+  if(!marr.length){box.innerHTML='<div class="est-note">Sin archivos registrados en '+MESES[m-1]+' '+y+'.</div>';return;}
+  const mt=faTotals(marr),mc={};marr.forEach(e=>{(mc[e.client]=mc[e.client]||[]).push(e);});
+  let rows='<tr><th>Cliente</th><th>Archivos</th><th>Metros</th><th>C ml</th><th>M ml</th><th>Y ml</th><th>K ml</th><th>W ml</th><th>Total ml</th></tr>';
+  Object.keys(mc).sort((a,b)=>a.localeCompare(b,'es')).forEach(cl=>{
+    const ct=faTotals(mc[cl]);
+    rows+=`<tr><td>${esc(cl)}</td><td>${ct.n}</td><td>${fmt(ct.metros,2)}</td><td>${fmt(ct.ml.c,1)}</td><td>${fmt(ct.ml.m,1)}</td><td>${fmt(ct.ml.y,1)}</td><td>${fmt(ct.ml.k,1)}</td><td>${fmt(ct.ml.w,1)}</td><td>${fmt(ct.mlTot,1)}</td></tr>`;
+  });
+  rows+=`<tr style="font-weight:800"><td>Mes</td><td>${mt.n}</td><td>${fmt(mt.metros,2)}</td><td>${fmt(mt.ml.c,1)}</td><td>${fmt(mt.ml.m,1)}</td><td>${fmt(mt.ml.y,1)}</td><td>${fmt(mt.ml.k,1)}</td><td>${fmt(mt.ml.w,1)}</td><td>${fmt(mt.mlTot,1)}</td></tr>`;
+  box.innerHTML='<div class="est-note" style="margin-bottom:6px;color:var(--text)"><b>'+MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)+' '+y+'</b> · '+mt.n+' archivos · '+fmt(mt.metros,2)+' m registrados por archivo · <b>'+fmt(mt.mlTot,1)+' ml</b> reales ('+faMlTxt(mt)+')'+(mt.cost>0?' · '+money(mt.cost)+(mt.costPartial?' (parcial)':''):'')+'</div><div style="overflow-x:auto"><table class="met-ytbl">'+rows+'</table></div>';
+}
+
 // ═══════════ SINCRONIZACIÓN (Google Sheets) ═══════════
 const MET_SHEET='MetrosDTF',ROLL_SHEET='RollosDTF';
 // Cola: se envía de uno en uno para que el script de Sheets no escriba dos filas a la vez
@@ -6556,6 +6689,13 @@ window.metMergeRemote=function(data){
     Object.keys(remote).forEach(id=>{if(remote[id].m||remote[id].date||remote[id].hide)metOv[id]=remote[id];else delete metOv[id];});
     Object.keys(metOv).forEach(id=>{if(!(id in remote))ovPush(id);});
     ovSave();touched=true;
+  }
+  if(Array.isArray(data.ConteoArchivos)){
+    const remote=data.ConteoArchivos.filter(r=>r.ID&&!gone.has(String(r.ID))).map(r=>({id:String(r.ID),date:normDay(r.Fecha),client:String(r.Cliente||''),file:String(r.Archivo||''),len:parseFloat(r.Largo_m)||0,width:parseFloat(r.Ancho_cm)||58,copies:Math.max(1,parseInt(r.Copias)||1),metros:parseFloat(r.Metros)||0,ml:{c:parseFloat(r.mlC)||0,m:parseFloat(r.mlM)||0,y:parseFloat(r.mlY)||0,k:parseFloat(r.mlK)||0,w:parseFloat(r.mlW)||0},ts:parseInt(r.Creado)||0})).filter(e=>e.date&&e.metros>0);
+    const rid=new Set(remote.map(x=>x.id)),localOnly=faLog.filter(x=>!rid.has(x.id)&&!gone.has(x.id));
+    faLog=[...remote,...localOnly];faSave();
+    localOnly.forEach(faPush); // lo que solo existía en este dispositivo se sube
+    touched=true;
   }
   if(touched&&q('mc-m')&&q('mc-m').options.length){metInitSel();metRender();}
 };
