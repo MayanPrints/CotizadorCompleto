@@ -1118,6 +1118,7 @@ body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:non
 
   <!-- ═════ CONTEO DE METROS ═════ -->
   <div id="est-s-met" class="est-sub">
+    <div id="mc-sync-status" class="est-note" style="margin-bottom:12px;border-radius:10px;padding:10px 12px"></div>
     <div class="est-grid">
       <div class="card est-ctl">
         <div class="est-grp">
@@ -1144,7 +1145,7 @@ body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:non
           <div class="est-ink"><span class="dt" style="background:#222"></span><span>Negro</span><input class="inp" id="ec-pk" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vk" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/><input class="inp" id="ec-uk" type="number" min="0" step="0.01" placeholder="ml" oninput="estCostGo()"/></div>
           <div class="est-ink"><span class="dt" style="background:#fff"></span><span>Blanco</span><input class="inp" id="ec-pw" type="number" min="0" step="1" placeholder="$ MXN" oninput="estCostGo()"/><input class="inp" id="ec-vw" type="number" min="1" step="1" placeholder="1000" oninput="estCostGo()"/><input class="inp" id="ec-uw" type="number" min="0" step="0.01" placeholder="ml" oninput="estCostGo()"/></div>
           <button class="btn btn-ghost" style="justify-content:center;padding:8px;font-size:12px" onclick="estCostCopy()">Copiar Cian a Magenta, Amarillo y Negro</button>
-          <div class="est-note">Escribe a mano cuántos ml de cada tinta se usan por impresión. Se guarda en este navegador.</div>
+          <div class="est-note">Escribe a mano cuántos ml de cada tinta se usan por impresión. Con Google Sheets conectado, esta configuración se sincroniza entre dispositivos.</div>
           <div class="est-h" style="margin-top:6px">Tinta mermada · mantenimiento diario</div>
           <div class="g2">
             <div><label>Cian · ml / día</label><input class="inp" id="ec-mc" type="number" min="0" step="0.01" placeholder="ml" oninput="estCostGo()"/></div>
@@ -1197,7 +1198,7 @@ body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:non
             <button class="btn btn-ghost" style="justify-content:center;padding:8px;font-size:13px" onclick="document.getElementById('mc-imp').click()">⬆️ Importar</button>
           </div>
           <input type="file" id="mc-imp" accept=".json,application/json" style="display:none" onchange="metImport(this.files[0]);this.value=''"/>
-          <div class="est-note">Los registros manuales se guardan en este navegador. Usa Respaldo e Importar para pasarlos a otro dispositivo. Los de pedidos aparecen en todos al sincronizar.</div>
+          <div class="est-note">Con Google Sheets conectado (⚙️), los registros manuales, los rollos y la configuración de tinta se sincronizan entre dispositivos al pulsar 🔄. Sin conexión, quedan solo en este navegador; en ese caso usa Respaldo e Importar para pasarlos a otro dispositivo.</div>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
@@ -1658,7 +1659,7 @@ function doGet(e) {
   var result = {};
 
   // Hojas de datos normales
-  ['Pedidos','Clientes','Finanzas','FinanzasLona','Prospectos','MetrosDTF','RollosDTF','RollosAsig','MetrosAjustes'].forEach(function(name) {
+  ['Pedidos','Clientes','Finanzas','FinanzasLona','Prospectos','MetrosDTF','RollosDTF','RollosAsig','MetrosAjustes','ConfigTinta'].forEach(function(name) {
     var sheet = ss.getSheetByName(name);
     if (!sheet) { result[name] = []; return; }
     var vals = sheet.getDataRange().getValues();
@@ -1794,7 +1795,8 @@ function doPost(e) {
     'MetrosDTF': ['ID','Fecha','Tipo','Metros','Nota'],
     'RollosDTF': ['ID','Nombre','Inicio','Largo_m','Fin','Nota','Precio'],
     'RollosAsig': ['ID','Rollo'],
-    'MetrosAjustes': ['ID','Metros','Fecha','Quitado']
+    'MetrosAjustes': ['ID','Metros','Fecha','Quitado'],
+    'ConfigTinta': ['ID','Valor','Actualizado']
   };
 
   if (sheet.getLastRow() === 0) {
@@ -2219,6 +2221,8 @@ async function syncFromSheets(){
 
     // ── CONTEO DE METROS DTF Y ROLLOS ──
     try{ if(typeof metMergeRemote==='function') metMergeRemote(data); }catch(e){ console.warn('Conteo DTF:',e); }
+    // ── CONFIGURACIÓN DE TINTA ── (si el Apps Script es viejo, data.ConfigTinta no viene y no pasa nada)
+    try{ if(typeof inkCfgMergeRemote==='function') inkCfgMergeRemote(data); }catch(e){ console.warn('Config tinta:',e); }
 
     // ── PEDIDOS ──
     if(Array.isArray(data.Pedidos)){
@@ -2351,6 +2355,8 @@ async function syncFromSheets(){
     }
 
     save();
+    try{ localStorage.setItem('dtf_last_sync',String(Date.now())); }catch(e){}
+    if(typeof updateSyncStatus==='function') updateSyncStatus();
     renderClients(''); renderPicker('');
     renderOrders(); renderFin(); renderFinLona();
     updateTrashBadge(); renderTrash();
@@ -2383,6 +2389,26 @@ function saveSheets(){
 function updateBadge(){
   const sb=$('sync-btn');
   if(sb) sb.style.display=sheetsUrl?'inline-flex':'none';
+  updateSyncStatus();
+}
+// Estado de sincronización visible en Estudio DTF → Conteo: la URL de Sheets se guarda
+// por navegador, así que un dispositivo sin ella solo ve sus datos locales.
+function updateSyncStatus(){
+  const el=document.getElementById('mc-sync-status');
+  if(!el)return;
+  if(!sheetsUrl){
+    el.style.background='rgba(248,113,113,.10)';
+    el.style.border='1px solid rgba(248,113,113,.45)';
+    el.style.color='var(--text)';
+    el.innerHTML='⚠️ <b>Este dispositivo no está sincronizado: los conteos son solo locales.</b> Conecta Google Sheets (⚙️) con la misma URL de tu PC y pulsa 🔄 para ver los mismos metros, rollos y configuración de tinta en todos tus dispositivos.';
+    return;
+  }
+  const ts=parseInt(localStorage.getItem('dtf_last_sync')||'0',10);
+  const when=ts?new Date(ts).toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  el.style.background='rgba(52,211,153,.08)';
+  el.style.border='1px solid rgba(52,211,153,.35)';
+  el.style.color='var(--text)';
+  el.innerHTML='✅ <b>Sincronizado con Google Sheets</b>'+(when?' · última sincronización: '+when:' · pulsa 🔄 para sincronizar ahora')+'.';
 }
 function copyScript(){
   const t=document.getElementById('script-code').textContent;
@@ -5572,10 +5598,61 @@ window.estRcToHt=function(){
 const CK='dtf_estudio_costos',INKS=[['c','Cian'],['m','Magenta'],['y','Amarillo'],['k','Negro'],['w','Blanco']];
 const money=n=>'$'+n.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt=(n,d)=>n.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d});
+let _inkApplying=false,_inkPushT=null;
 function costSave(){
   try{const o={p:{},v:{},u:{},wst:{}};INKS.forEach(([k])=>{o.p[k]=q('ec-p'+k).value;o.v[k]=q('ec-v'+k).value;o.u[k]=q('ec-u'+k).value;o.wst[k]=q('ec-m'+k).value;});
-    ['rc','rw','fp','fl','fw','gap','row','gp','gw','gc','qty','mg','cm','lc','lm','ly','lk','wd','rx','ry','rd','rp','upm','mdays'].forEach(k=>o[k]=q('ec-'+k).value);localStorage.setItem(CK,JSON.stringify(o));}catch(_){}
+    ['rc','rw','fp','fl','fw','gap','row','gp','gw','gc','qty','mg','cm','lc','lm','ly','lk','wd','rx','ry','rd','rp','upm','mdays'].forEach(k=>o[k]=q('ec-'+k).value);localStorage.setItem(CK,JSON.stringify(o));
+    if(!_inkApplying){try{localStorage.setItem('dtf_inkcfg_ts',String(Date.now()));}catch(_){} inkCfgSchedulePush();}
+  }catch(_){}
 }
+// ── Configuración de tinta sincronizada vía hoja ConfigTinta (clave/valor) ──
+// Solo: precio y ml de botella, ml/impresión, merma diaria, días de mantenimiento y metros por impresión.
+function inkCfgFields(){
+  const f=[];
+  INKS.forEach(([k])=>{f.push(['p_'+k,'ec-p'+k],['v_'+k,'ec-v'+k],['u_'+k,'ec-u'+k],['wst_'+k,'ec-m'+k]);});
+  f.push(['mdays','ec-mdays'],['upm','ec-upm']);
+  return f;
+}
+function inkCfgHasLocal(){
+  return inkCfgFields().some(([key,id])=>key!=='mdays'&&key!=='upm'&&String(q(id).value).trim()!=='');
+}
+function inkCfgPush(){
+  if(typeof syncSheets!=='function'||typeof sheetsUrl==='undefined'||!sheetsUrl)return;
+  if(!inkCfgHasLocal()&&!(parseInt(localStorage.getItem('dtf_inkcfg_ts')||'0',10)>0))return;
+  const ts=parseInt(localStorage.getItem('dtf_inkcfg_ts')||'0',10)||Date.now();
+  inkCfgFields().forEach(([key,id])=>{
+    metEnqueue({sheet:'ConfigTinta',action:'upsert',id:key,row:[key,String(q(id).value),ts],headers:['ID','Valor','Actualizado'],textCols:[2]});
+  });
+}
+function inkCfgSchedulePush(){
+  clearTimeout(_inkPushT);
+  _inkPushT=setTimeout(()=>{try{inkCfgPush();}catch(e){console.warn('Config tinta:',e);}},1500);
+}
+window.inkCfgMergeRemote=function(data){
+  const rows=Array.isArray(data&&data.ConfigTinta)?data.ConfigTinta:null;
+  const remote={};let remoteTs=0,remoteHas=false;
+  if(rows)rows.forEach(r=>{
+    if(!r||!r.ID)return;
+    const val=(r.Valor===undefined||r.Valor===null)?'':String(r.Valor);
+    remote[String(r.ID)]=val;
+    if(val.trim()!=='')remoteHas=true;
+    const t=parseInt(r.Actualizado,10);if(isFinite(t)&&t>remoteTs)remoteTs=t;
+  });
+  const localTs=parseInt(localStorage.getItem('dtf_inkcfg_ts')||'0',10)||0;
+  if(remoteHas&&remoteTs>localTs){
+    // El remoto es más nuevo: aplicarlo sin re-disparar el push
+    _inkApplying=true;
+    try{
+      inkCfgFields().forEach(([key,id])=>{if(key in remote)q(id).value=remote[key];});
+      costSave();
+      try{localStorage.setItem('dtf_inkcfg_ts',String(remoteTs));}catch(_){}
+    }finally{_inkApplying=false;}
+    costTheo();inkCountRender();
+  }else if(!remoteHas||localTs>remoteTs){
+    // Remoto vacío (u hoja aún no existe / script viejo) o local más nuevo: subir lo local, sin pisarlo
+    inkCfgPush();
+  }
+};
 function costLoad(){
   try{const o=JSON.parse(localStorage.getItem(CK)||'null');if(!o)return;
     INKS.forEach(([k])=>{q('ec-p'+k).value=o.p[k]||'';q('ec-v'+k).value=o.v[k]||'';q('ec-u'+k).value=(o.u&&o.u[k])||'';q('ec-m'+k).value=(o.wst&&o.wst[k])||'';});
@@ -6235,6 +6312,7 @@ function metInitSel(){
   q('mc-m').value=keep.m||(now.getMonth()+1);
 }
 function metOpen(){
+  if(typeof updateSyncStatus==='function')updateSyncStatus();
   const first=!q('mc-m').options.length;
   metInitSel();
   if(first)q('mc-m').value=new Date().getMonth()+1;
